@@ -11,3 +11,8 @@ services:
       - pgdata:/var/lib/postgresql/data
 volumes:
   pgdata:
+
+  redis: #Queue service on docker
+    image: redis:7
+    ports:
+      - "6379:6379"

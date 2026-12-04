@@ -1,18 +1,26 @@
 from sqlalchemy.exc import IntegrityError
 
 from app.db import SessionLocal
-from app.models import Event
+from app.models import Event, Alert
 from app.schemas import EventIn
 from app.queue_client import redis_client, QUEUE_NAME
+from worker.rules import evaluate
 
 
 def process(raw):
     event = EventIn.model_validate_json(raw)
     db = SessionLocal()
     try:
-        db.add(Event(**event.model_dump()))
+        row = Event(**event.model_dump())
+        db.add(row)
+        db.flush()
+
+        alerts = evaluate(event)
+        for alert in alerts:
+            db.add(Alert(event_id=row.id, host=event.host, **alert))
+
         db.commit()
-        print(f"saved {event.event_id}")
+        print(f"saved {event.event_id}, alerts: {len(alerts)}")
     except IntegrityError:
         db.rollback()
         print(f"duplicate, skipped {event.event_id}")

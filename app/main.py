@@ -31,18 +31,6 @@ def create_event(event: EventIn):
     redis_client.lpush(QUEUE_NAME, event.model_dump_json())
     return {"status": "queued", "event_id": event.event_id}
 
-#@app.post("/events", status_code=201, response_model=EventOut)
-#def create_event(event: EventIn, db: Session = Depends(get_db)):
-    row = Event(**event.model_dump())
-    db.add(row)
-    try:
-        db.commit()
-    except IntegrityError:
-        db.rollback()
-        raise HTTPException(status_code=409, detail="event already exists")
-    db.refresh(row)
-    return row
-
 @app.get("/events/{id}", response_model=EventOut)
 def get_event(id: int, db: Session = Depends(get_db)):
     row = db.get(Event, id)

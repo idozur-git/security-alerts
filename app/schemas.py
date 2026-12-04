@@ -12,3 +12,13 @@ class EventIn(BaseModel):
 class EventOut(EventIn):
     id : int
     model_config = {"from_attributes": True}
+
+class AlertOut(BaseModel):
+    id: int
+    event_id: int
+    rule_name: str
+    severity: str
+    host: str
+    created_at: datetime
+
+    model_config = {"from_attributes": True}

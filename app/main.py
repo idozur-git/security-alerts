@@ -2,10 +2,10 @@ from fastapi import FastAPI, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 from sqlalchemy import text, select
 from app.db import SessionLocal
-from app.models import Event
-from app.schemas import EventIn, EventOut
-from sqlalchemy.exc import IntegrityError
+from app.models import Event, Alert
+from app.schemas import EventIn, EventOut, AlertOut
 from app.queue_client import redis_client, QUEUE_NAME
+from typing import Literal
 
 
 app = FastAPI() #the web application object; endpoints register on it
@@ -51,4 +51,19 @@ def list_events(
     if type is not None:
         query = query.where(Event.type == type)
     query = query.order_by(Event.id).limit(limit)
+    return db.scalars(query).all()
+
+@app.get("/alerts", response_model = list[AlertOut])
+def list_alerts(
+    host: str | None = None,
+    severity: Literal["low", "medium", "high"] | None = None,
+    limit: int = Query(default=50, le=500),
+    db: Session = Depends(get_db),
+):
+    query = select(Alert)
+    if host is not None:
+        query = query.where(Alert.host == host)
+    if severity is not None:
+        query = query.where(Alert.severity == severity)
+    query = query.order_by(Alert.id.desc()).limit(limit)
     return db.scalars(query).all()

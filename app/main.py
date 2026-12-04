@@ -37,3 +37,10 @@ def create_event(event: EventIn, db: Session = Depends(get_db)):
         raise HTTPException(status_code=409, detail="event already exists")
     db.refresh(row)
     return row
+
+@app.get("/events/{id}", response_model=EventOut)
+def get_event(id: int, db: Session = Depends(get_db)):
+    row = db.get(Event, id)
+    if row is None:
+        raise HTTPException(status_code=404, detail="event not found")
+    return row

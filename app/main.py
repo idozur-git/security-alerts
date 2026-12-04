@@ -1,6 +1,6 @@
-from fastapi import FastAPI, Depends, HTTPException
+from fastapi import FastAPI, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
-from sqlalchemy import text
+from sqlalchemy import text, select
 from app.db import SessionLocal
 from app.models import Event
 from app.schemas import EventIn, EventOut
@@ -41,6 +41,21 @@ def create_event(event: EventIn, db: Session = Depends(get_db)):
 @app.get("/events/{id}", response_model=EventOut)
 def get_event(id: int, db: Session = Depends(get_db)):
     row = db.get(Event, id)
-    if row is None:
+    if not row:
         raise HTTPException(status_code=404, detail="event not found")
     return row
+
+@app.get("/events", response_model=list[EventOut])
+def list_events(
+    host: str | None = None,
+    type: str | None = None,
+    limit: int = Query(default=50, le=500),
+    db: Session = Depends(get_db),
+):
+    query = select(Event)
+    if host is not None:
+        query = query.where(Event.host == host)
+    if type is not None:
+        query = query.where(Event.type == type)
+    query = query.order_by(Event.id).limit(limit)
+    return db.scalars(query).all()

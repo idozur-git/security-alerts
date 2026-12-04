@@ -14,14 +14,14 @@ def make_event():
     event_type = random.choice(["process_start", "network_connect", "file_write"])
 
     if event_type == "process_start":
-        if random.random() < 0.07:
+        if random.random() < 0.1:
             process = random.choice(SUSPICIOUS_PROCESSES)
         else:
             process = random.choice(NORMAL_PROCESSES)
         details = {"process": process, "in_container": random.random() < 0.7}
 
     elif event_type == "network_connect":
-        if random.random() < 0.02:
+        if random.random() < 0.05:
             port = 4444
         else:
             port = random.choice([80, 443, 5432])

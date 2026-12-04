@@ -5,6 +5,7 @@ from app.db import SessionLocal
 from app.models import Event
 from app.schemas import EventIn, EventOut
 from sqlalchemy.exc import IntegrityError
+from app.queue_client import redis_client, QUEUE_NAME
 
 
 app = FastAPI() #the web application object; endpoints register on it
@@ -25,9 +26,13 @@ def health(db: Session = Depends(get_db)):
         raise HTTPException(status_code=503, detail="database unavailable")
     return {"status": "ok"}
 
+@app.post("/events", status_code=202)
+def create_event(event: EventIn):
+    redis_client.lpush(QUEUE_NAME, event.model_dump_json())
+    return {"status": "queued", "event_id": event.event_id}
 
-@app.post("/events", status_code=201, response_model=EventOut)
-def create_event(event: EventIn, db: Session = Depends(get_db)):
+#@app.post("/events", status_code=201, response_model=EventOut)
+#def create_event(event: EventIn, db: Session = Depends(get_db)):
     row = Event(**event.model_dump())
     db.add(row)
     try:

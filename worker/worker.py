@@ -34,9 +34,11 @@ def main():
     print("worker started, waiting for events...")
     with ThreadPoolExecutor(max_workers=8) as pool:
         while True:
-            _, raw = redis_client.brpop(QUEUE_NAME)
+            result = redis_client.brpop(QUEUE_NAME, timeout=5)
+            if result is None:
+                continue
+            _, raw = result
             pool.submit(process, raw)
-
 
 if __name__ == "__main__":
     main()

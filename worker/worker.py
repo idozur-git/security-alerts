@@ -5,6 +5,8 @@ from app.models import Event, Alert
 from app.schemas import EventIn
 from app.queue_client import redis_client, QUEUE_NAME
 from worker.rules import evaluate
+import threading
+from concurrent.futures import ThreadPoolExecutor
 
 
 def process(raw):
@@ -20,7 +22,7 @@ def process(raw):
             db.add(Alert(event_id=row.id, host=event.host, **alert))
 
         db.commit()
-        print(f"saved {event.event_id}, alerts: {len(alerts)}")
+        print(f"[{threading.current_thread().name}] saved {event.event_id}, alerts: {len(alerts)}")
     except IntegrityError:
         db.rollback()
         print(f"duplicate, skipped {event.event_id}")
@@ -30,9 +32,10 @@ def process(raw):
 
 def main():
     print("worker started, waiting for events...")
-    while True:
-        _, raw = redis_client.brpop(QUEUE_NAME)
-        process(raw)
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        while True:
+            _, raw = redis_client.brpop(QUEUE_NAME)
+            pool.submit(process, raw)
 
 
 if __name__ == "__main__":
